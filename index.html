@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1a2e">
+  <title>MemoTranslate</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0f0f1a;
+      --bg-card: #1a1a2e;
+      --accent: #e94560;
+      --gold: #f5a623;
+      --text-primary: #f0ece4;
+      --text-secondary: #a09580;
+      --text-muted: #504840;
+      --border: rgba(240, 236, 228, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .page {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease;
+      background: var(--bg-primary);
+    }
+
+    #page-list {
+      transform: translateX(0);
+    }
+
+    #page-list.slide-out {
+      transform: translateX(-30%);
+    }
+
+    #page-editor {
+      transform: translateX(100%);
+    }
+
+    #page-editor.slide-in {
+      transform: translateX(0);
+    }
+
+    #page-editor.slide-out {
+      transform: translateX(100%);
+    }
+
+    /* Page 1 — List */
+    .list-header {
+      flex-shrink: 0;
+      padding: 52px 16px 12px;
+      padding-top: max(52px, env(safe-area-inset-top));
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .list-header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .app-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .btn-new {
+      font-family: 'DM Sans', sans-serif;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(233, 69, 96, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-new:hover {
+      transform: scale(1.04);
+    }
+
+    .btn-new:active {
+      transform: scale(0.96);
+    }
+
+    .memo-count {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .list-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px 16px 24px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .list-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .list-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .list-scroll::-webkit-scrollbar-thumb {
+      background: var(--text-muted);
+      border-radius: 3px;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .memo-card {
+      display: flex;
+      align-items: stretch;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      animation: slideIn 0.35s ease backwards;
+    }
+
+    .memo-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .memo-card:active {
+      transform: scale(0.99);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .memo-card-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .memo-card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .memo-card-preview {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .memo-card-date {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .btn-delete {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, background 0.15s, transform 0.15s;
+    }
+
+    .btn-delete:hover {
+      color: var(--accent);
+      background: rgba(233, 69, 96, 0.15);
+    }
+
+    .btn-delete:active {
+      transform: scale(0.96);
+    }
+
+    /* Page 2 — Editor */
+    .editor-header {
+      flex-shrink: 0;
+      padding: 52px 8px 12px;
+      padding-top: max(52px, env(safe-area-inset-top));
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-back {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+
+    .btn-back:hover {
+      transform: scale(1.04);
+    }
+
+    .btn-back:active {
+      transform: scale(0.96);
+    }
+
+    .editor-title-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+    }
+
+    .editor-title-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .btn-export {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+
+    .btn-export:hover {
+      transform: scale(1.04);
+    }
+
+    .btn-export:active {
+      transform: scale(0.96);
+    }
+
+    .btn-save {
+      font-family: 'DM Sans', sans-serif;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(233, 69, 96, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-save:hover {
+      transform: scale(1.04);
+    }
+
+    .btn-save:active {
+      transform: scale(0.96);
+    }
+
+    .editor-body {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .editor-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .editor-col:last-child {
+      border-right: none;
+    }
+
+    .editor-col-label {
+      flex-shrink: 0;
+      padding: 10px 14px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: var(--bg-primary);
+    }
+
+    .col-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .col-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .col-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .col-scroll::-webkit-scrollbar-thumb {
+      background: var(--text-muted);
+      border-radius: 3px;
+    }
+
+    .editor-textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      resize: none;
+      overflow: hidden;
+      display: block;
+    }
+
+    .editor-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .editor-char-count {
+      flex-shrink: 0;
+      padding: 6px 14px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .save-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      padding: 12px 24px;
+      background: var(--accent);
+      color: white;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      z-index: 1000;
+    }
+
+    .save-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- Page 1: Memo List -->
+  <div id="page-list" class="page">
+    <header class="list-header">
+      <div class="list-header-top">
+        <h1 class="app-title">MemoTranslate</h1>
+        <button type="button" class="btn-new" id="btn-new">＋ New Memo</button>
+      </div>
+      <p class="memo-count" id="memo-count">0 memos</p>
+    </header>
+    <div class="list-scroll" id="list-scroll">
+      <div class="empty-state hidden" id="empty-state">No memos yet. Tap "＋ New Memo" to create one.</div>
+      <div id="memo-cards"></div>
+    </div>
+  </div>
+
+  <!-- Page 2: Memo Editor -->
+  <div id="page-editor" class="page hidden">
+    <header class="editor-header">
+      <button type="button" class="btn-back" id="btn-back" aria-label="Back">←</button>
+      <input type="text" class="editor-title-input" id="editor-title" placeholder="Memo title…" maxlength="200">
+      <button type="button" class="btn-export" id="btn-export" aria-label="Export">↓</button>
+      <button type="button" class="btn-save" id="btn-save">Save</button>
+    </header>
+    <div class="editor-body">
+      <div class="editor-col">
+        <div class="editor-col-label">Original Text</div>
+        <div class="col-scroll">
+          <textarea class="editor-textarea" id="editor-original" placeholder="Type or paste your original text here…"></textarea>
+        </div>
+        <div class="editor-char-count" id="count-original">0 characters</div>
+      </div>
+      <div class="editor-col">
+        <div class="editor-col-label">Translation</div>
+        <div class="col-scroll">
+          <textarea class="editor-textarea" id="editor-translation" placeholder="Type your translation here…"></textarea>
+        </div>
+        <div class="editor-char-count" id="count-translation">0 characters</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="save-toast" id="save-toast">Saved!</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'memotranslate_memos';
+
+      function genId() {
+        return 'memo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+      }
+
+      function loadMemos() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveMemos(memos) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+        } catch (e) {}
+      }
+
+      function sortMemos(memos) {
+        return memos.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      }
+
+      var memos = sortMemos(loadMemos());
+      var currentMemoId = null;
+      var saveTimeout = null;
+      var listEl = document.getElementById('page-list');
+      var editorEl = document.getElementById('page-editor');
+      var memoCountEl = document.getElementById('memo-count');
+      var emptyStateEl = document.getElementById('empty-state');
+      var memoCardsEl = document.getElementById('memo-cards');
+      var editorTitleEl = document.getElementById('editor-title');
+      var editorOriginalEl = document.getElementById('editor-original');
+      var editorTranslationEl = document.getElementById('editor-translation');
+      var countOriginalEl = document.getElementById('count-original');
+      var countTranslationEl = document.getElementById('count-translation');
+      var saveToastEl = document.getElementById('save-toast');
+
+      function formatDate(ts) {
+        if (!ts) return '—';
+        var d = new Date(ts);
+        return d.toLocaleString(undefined, {
+          dateStyle: 'short',
+          timeStyle: 'short'
+        });
+      }
+
+      function previewText(str) {
+        if (!str || typeof str !== 'string') return '';
+        return str.replace(/\s+/g, ' ').trim().slice(0, 80);
+      }
+
+      function renderList() {
+        var sorted = sortMemos(memos);
+        memoCountEl.textContent = sorted.length === 1 ? '1 memo' : sorted.length + ' memos';
+        emptyStateEl.classList.toggle('hidden', sorted.length > 0);
+        memoCardsEl.innerHTML = '';
+        sorted.forEach(function (memo, i) {
+          var card = document.createElement('div');
+          card.className = 'memo-card';
+          card.style.animationDelay = (i * 0.05) + 's';
+          card.innerHTML =
+            '<div class="memo-card-content">' +
+              '<div class="memo-card-title" style="display:flex;align-items:center;gap:6px;">' +
+                '<span class="memo-card-title-text" style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(memo.title || 'Untitled') + '</span>' +
+                '<button type="button" class="btn-edit-title" aria-label="Edit title" style="margin-left:4px;font-size:14px;line-height:1;color:var(--text-muted);background:none;border:none;cursor:pointer;flex-shrink:0;">✏️</button>' +
+              '</div>' +
+              '<div class="memo-card-preview">' + escapeHtml(previewText(memo.original)) + '</div>' +
+              '<div class="memo-card-date">Last saved: ' + formatDate(memo.updatedAt) + '</div>' +
+            '</div>' +
+            '<button type="button" class="btn-delete" data-id="' + escapeHtml(memo.id) + '" aria-label="Delete">🗑</button>';
+          var deleteBtn = card.querySelector('.btn-delete');
+          deleteBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var id = this.getAttribute('data-id');
+            if (window.confirm('Delete this memo?')) {
+              memos = memos.filter(function (m) { return m.id !== id; });
+              saveMemos(memos);
+              renderList();
+              if (currentMemoId === id) goToList();
+            }
+          });
+          var editBtn = card.querySelector('.btn-edit-title');
+          if (editBtn) {
+            editBtn.addEventListener('click', function (e) {
+              startTitleEdit(memo.id, e);
+            });
+            editBtn.addEventListener('mouseenter', function () {
+              this.style.color = 'var(--accent)';
+            });
+            editBtn.addEventListener('mouseleave', function () {
+              this.style.color = 'var(--text-muted)';
+            });
+          }
+          card.addEventListener('click', function (e) {
+            if (e.target.closest('.btn-delete') || e.target.closest('.btn-edit-title')) return;
+            openEditor(memo.id);
+          });
+          memoCardsEl.appendChild(card);
+        });
+      }
+
+      function startTitleEdit(id, event) {
+        if (event && event.stopPropagation) {
+          event.stopPropagation();
+        }
+        var target = event && event.target ? event.target : null;
+        var card = target && target.closest ? target.closest('.memo-card') : null;
+        if (!card) return;
+        var titleContainer = card.querySelector('.memo-card-title');
+        if (!titleContainer) return;
+        var textSpan = titleContainer.querySelector('.memo-card-title-text');
+        if (!textSpan) return;
+
+        var existingInput = titleContainer.querySelector('.memo-card-title-input');
+        if (existingInput) {
+          existingInput.focus();
+          existingInput.select();
+          return;
+        }
+
+        var memo = memos.filter(function (m) { return m.id === id; })[0];
+        if (!memo) return;
+
+        var input = document.createElement('input');
+        input.type = 'text';
+        input.value = memo.title || 'Untitled';
+        input.className = 'memo-card-title-input';
+        input.setAttribute('data-id', id);
+        input.style.flex = '1';
+        input.style.minWidth = '0';
+        input.style.border = 'none';
+        input.style.borderBottom = '1px solid var(--accent)';
+        input.style.background = 'transparent';
+        input.style.color = 'var(--text-primary)';
+        input.style.fontFamily = "'Playfair Display', serif";
+        input.style.fontSize = '1rem';
+        input.style.fontWeight = '600';
+        input.style.padding = '0';
+        input.style.margin = '0';
+        input.style.outline = 'none';
+
+        textSpan.classList.add('hidden');
+
+        var editButton = titleContainer.querySelector('.btn-edit-title');
+        titleContainer.insertBefore(input, editButton || null);
+
+        var finished = false;
+        function doFinish() {
+          if (finished) return;
+          finished = true;
+          finishTitleEdit(id, input);
+        }
+
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            doFinish();
+          }
+        });
+
+        input.addEventListener('blur', function () {
+          doFinish();
+        });
+
+        input.focus();
+        input.select();
+      }
+
+      function finishTitleEdit(id, input) {
+        if (!input) return;
+        var memo = memos.filter(function (m) { return m.id === id; })[0];
+        if (!memo) return;
+        var raw = typeof input.value === 'string' ? input.value : '';
+        var nextTitle = raw.trim();
+        if (!nextTitle) {
+          nextTitle = memo.title && memo.title.trim() ? memo.title.trim() : 'Untitled';
+        }
+        memo.title = nextTitle;
+        memo.updatedAt = Date.now();
+        saveMemos(memos);
+        renderList();
+      }
+
+      function escapeHtml(s) {
+        var div = document.createElement('div');
+        div.textContent = s;
+        return div.innerHTML;
+      }
+
+      function openEditor(id) {
+        var memo = memos.filter(function (m) { return m.id === id; })[0];
+        if (!memo) return;
+        currentMemoId = memo.id;
+        editorTitleEl.value = memo.title || '';
+        editorOriginalEl.value = memo.original || '';
+        editorTranslationEl.value = memo.translation || '';
+        updateCharCounts();
+        autoResizeTextarea(editorOriginalEl);
+        autoResizeTextarea(editorTranslationEl);
+        listEl.classList.add('slide-out');
+        editorEl.classList.remove('hidden');
+        requestAnimationFrame(function () {
+          editorEl.classList.add('slide-in');
+        });
+      }
+
+      function goToList() {
+        saveCurrentMemo(function () {
+          editorEl.classList.remove('slide-in');
+          editorEl.classList.add('slide-out');
+          listEl.classList.remove('slide-out');
+          setTimeout(function () {
+            editorEl.classList.add('hidden');
+            currentMemoId = null;
+          }, 300);
+          renderList();
+        });
+      }
+
+      function updateCharCounts() {
+        countOriginalEl.textContent = (editorOriginalEl.value.length) + ' characters';
+        countTranslationEl.textContent = (editorTranslationEl.value.length) + ' characters';
+      }
+
+      function autoResizeTextarea(ta) {
+        ta.style.height = 'auto';
+        ta.style.height = Math.max(120, ta.scrollHeight) + 'px';
+      }
+
+      function persistCurrentMemo() {
+        if (!currentMemoId) return;
+        var memo = memos.filter(function (m) { return m.id === currentMemoId; })[0];
+        if (!memo) return;
+        memo.title = editorTitleEl.value.trim() || 'Untitled';
+        memo.original = editorOriginalEl.value;
+        memo.translation = editorTranslationEl.value;
+        memo.updatedAt = Date.now();
+        saveMemos(memos);
+        renderList();
+      }
+
+      function saveCurrentMemo(done) {
+        if (!currentMemoId) {
+          if (done) done();
+          return;
+        }
+        persistCurrentMemo();
+        if (done) done();
+      }
+
+      function scheduleAutoSave() {
+        if (saveTimeout) clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(function () {
+          saveTimeout = null;
+          saveCurrentMemo();
+        }, 2000);
+      }
+
+      function showSavedToast() {
+        saveCurrentMemo();
+        saveToastEl.classList.add('show');
+        setTimeout(function () {
+          saveToastEl.classList.remove('show');
+        }, 1800);
+      }
+
+      function sanitizeFileName(title) {
+        return (title || 'memo').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').replace(/\s+/g, '_').slice(0, 100) || 'memo';
+      }
+
+      function exportMemo() {
+        var title = editorTitleEl.value.trim() || 'Untitled';
+        var original = editorOriginalEl.value;
+        var translation = editorTranslationEl.value;
+        var updatedAt = currentMemoId ? (memos.filter(function (m) { return m.id === currentMemoId; })[0] || {}).updatedAt : Date.now();
+        var dateStr = formatDate(updatedAt);
+        var content =
+          '=== ' + title + ' ===\n' +
+          'Date: ' + dateStr + '\n\n' +
+          '--- Original ---\n' + original + '\n\n' +
+          '--- Translation ---\n' + translation;
+        var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = sanitizeFileName(title) + '.txt';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      document.getElementById('btn-new').addEventListener('click', function () {
+        var memo = {
+          id: genId(),
+          title: '',
+          original: '',
+          translation: '',
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        memos.push(memo);
+        saveMemos(memos);
+        renderList();
+        openEditor(memo.id);
+      });
+
+      document.getElementById('btn-back').addEventListener('click', function () {
+        goToList();
+      });
+
+      document.getElementById('btn-save').addEventListener('click', function () {
+        showSavedToast();
+      });
+
+      document.getElementById('btn-export').addEventListener('click', function () {
+        exportMemo();
+      });
+
+      [editorTitleEl, editorOriginalEl, editorTranslationEl].forEach(function (el) {
+        el.addEventListener('input', function () {
+          updateCharCounts();
+          if (el === editorOriginalEl || el === editorTranslationEl) autoResizeTextarea(el);
+          scheduleAutoSave();
+        });
+      });
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') saveCurrentMemo();
+      });
+
+      window.addEventListener('pagehide', function () {
+        saveCurrentMemo();
+      });
+
+      window.addEventListener('beforeunload', function () {
+        saveCurrentMemo();
+      });
+
+      renderList();
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      }
+    })();
+  </script>
+</body>
+</html>
